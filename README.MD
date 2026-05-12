@@ -69,3 +69,10 @@ uvicorn main:app --reload
 где app - имя нашего приложения из app = FastAPI()
 
 ## 6.
+Разработка приложения
+
+## 7.
+Сохранить все зависимости
+```bash
+pip freeze > requirements.txt
+```

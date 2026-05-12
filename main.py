@@ -1,15 +1,12 @@
 # main.py
-from asyncio import tasks
-from typing import Optional, Annotated
 
-from database import create_tables, delete_tables
-from fastapi import FastAPI, Depends
 import logging
 import sys
-
-from pydantic import BaseModel
-
 from contextlib import asynccontextmanager
+
+from database import create_tables, delete_tables
+from fastapi import FastAPI
+from router import router as tasks_router
 
 # Создаём логгер
 logger = logging.getLogger(__name__)
@@ -22,6 +19,7 @@ handler.setFormatter(logging.Formatter(
 ))
 logger.addHandler(handler)
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await delete_tables()
@@ -33,42 +31,20 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+app.include_router(tasks_router)
 
 
-class STask_Add(BaseModel):
-    name: str
-    description: Optional[str] = None
-
-
-class Task(STask_Add):
-    id: int
-
-
-tasks=[]
-
-
-@app.post('/tasks')
-async def add_tasks(task: Annotated[STask_Add, Depends()]):
-    tasks.append(task)
-    logger.info(f'task: {tasks}')
-    return {"ok": True}
-
-@app.get('/tasks')
-async def get_tasks():
-    logger.info(f'task: {tasks}')
-    return {"tasks": tasks}
-
-
-@app.get('/hello')
-async def hello():
-    logger.info('hello')
-    return {"message": "Hello World"}
-
-
-@app.get('/')
-async def root():
-    logger.info('Root endpoint called')
-    return {"message": "FastAPI работает!"}
+#
+# @app.get('/hello')
+# async def hello():
+#     logger.info('hello')
+#     return {"message": "Hello World"}
+#
+#
+# @app.get('/')
+# async def root():
+#     logger.info('Root endpoint called')
+#     return {"message": "FastAPI работает!"}
 
 
 if __name__ == '__main__':
