@@ -2,12 +2,14 @@
 from asyncio import tasks
 from typing import Optional, Annotated
 
-from fastapi import FastAPI
+from database import create_tables, delete_tables
+from fastapi import FastAPI, Depends
 import logging
 import sys
 
-from fastapi.params import Depends
 from pydantic import BaseModel
+
+from contextlib import asynccontextmanager
 
 # Создаём логгер
 logger = logging.getLogger(__name__)
@@ -20,12 +22,23 @@ handler.setFormatter(logging.Formatter(
 ))
 logger.addHandler(handler)
 
-app_hello = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await delete_tables()
+    logger.info('БД очищена')
+    await create_tables()
+    logger.info('lifespan start')
+    yield
+    logger.info("Выключение")
+
+
+app = FastAPI(lifespan=lifespan)
 
 
 class STask_Add(BaseModel):
     name: str
     description: Optional[str] = None
+
 
 class Task(STask_Add):
     id: int
@@ -33,25 +46,26 @@ class Task(STask_Add):
 
 tasks=[]
 
-@app_hello.post('/tasks')
+
+@app.post('/tasks')
 async def add_tasks(task: Annotated[STask_Add, Depends()]):
     tasks.append(task)
     logger.info(f'task: {tasks}')
     return {"ok": True}
 
-@app_hello.get('/tasks')
+@app.get('/tasks')
 async def get_tasks():
     logger.info(f'task: {tasks}')
     return {"tasks": tasks}
 
 
-@app_hello.get('/hello')
+@app.get('/hello')
 async def hello():
     logger.info('hello')
     return {"message": "Hello World"}
 
 
-@app_hello.get('/')
+@app.get('/')
 async def root():
     logger.info('Root endpoint called')
     return {"message": "FastAPI работает!"}
@@ -59,6 +73,6 @@ async def root():
 
 if __name__ == '__main__':
     import uvicorn
-    uvicorn.run(app_hello, host='127.0.0.1', port=5000)  # запуск сервера на port 5000
+    uvicorn.run(app, host='127.0.0.1', port=5000)  # запуск сервера на port 5000
 
 # Запуск: python main.py
