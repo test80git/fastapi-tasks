@@ -1,10 +1,12 @@
 # main.py
-from typing import Optional
+from asyncio import tasks
+from typing import Optional, Annotated
 
 from fastapi import FastAPI
 import logging
 import sys
 
+from fastapi.params import Depends
 from pydantic import BaseModel
 
 # Создаём логгер
@@ -20,16 +22,28 @@ logger.addHandler(handler)
 
 app_hello = FastAPI()
 
-class Task(BaseModel):
+
+class STask_Add(BaseModel):
     name: str
     description: Optional[str] = None
 
+class Task(STask_Add):
+    id: int
+
+
+tasks=[]
+
+@app_hello.post('/tasks')
+async def add_tasks(task: Annotated[STask_Add, Depends()]):
+    tasks.append(task)
+    logger.info(f'task: {tasks}')
+    return {"ok": True}
 
 @app_hello.get('/tasks')
 async def get_tasks():
-    task = Task(name='Saving this Video', description='Video')
-    logger.info(f'task: {task.name}')
-    return {"tasks": task}
+    logger.info(f'task: {tasks}')
+    return {"tasks": tasks}
+
 
 @app_hello.get('/hello')
 async def hello():
