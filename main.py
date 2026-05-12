@@ -1,7 +1,11 @@
 # main.py
+from typing import Optional
+
 from fastapi import FastAPI
 import logging
 import sys
+
+from pydantic import BaseModel
 
 # Создаём логгер
 logger = logging.getLogger(__name__)
@@ -15,6 +19,17 @@ handler.setFormatter(logging.Formatter(
 logger.addHandler(handler)
 
 app_hello = FastAPI()
+
+class Task(BaseModel):
+    name: str
+    description: Optional[str] = None
+
+
+@app_hello.get('/tasks')
+async def get_tasks():
+    task = Task(name='Saving this Video', description='Video')
+    logger.info(f'task: {task.name}')
+    return {"tasks": task}
 
 @app_hello.get('/hello')
 async def hello():
@@ -30,6 +45,6 @@ async def root():
 
 if __name__ == '__main__':
     import uvicorn
-    uvicorn.run(app_hello, host='0.0.0.0', port=5000)  # запуск сервера на port 5000
+    uvicorn.run(app_hello, host='127.0.0.1', port=5000)  # запуск сервера на port 5000
 
 # Запуск: python main.py
